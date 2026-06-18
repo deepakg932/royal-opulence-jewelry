@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
-import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { formatPrice, scrollToTop } from "../utils/helpers";
-import { Heart, ShoppingBag, Minus, Plus, Shield, Truck, RotateCcw, ArrowLeft, TrendingUp } from "lucide-react";
+import {
+  Heart,
+  ShoppingBag,
+  Shield,
+  Truck,
+  RotateCcw,
+  ArrowLeft,
+  TrendingUp,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { apiService } from "../services/api";
+import imagePLS from "../assets/ChatGPT Image Jun 18, 2026, 11_13_51 AM.png";
 
 const ProductDetailPage = () => {
   const { id } = useParams();
@@ -13,18 +21,31 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [quantity, setQuantity] = useState(1);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isFromTrending, setIsFromTrending] = useState(false);
-  const { addToCart } = useCart();
+  const [isFromLatest, setIsFromLatest] = useState(false);
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+
+  // Helper to get product image URL with fallback
+  const getProductImage = (product) => {
+    if (!product) return imagePLS;
+    const img = product.imageUrl || product.image || "";
+    if (img && img !== "null" && img.trim() !== "") {
+      // If it's already a full URL, return as is
+      if (img.startsWith("http")) return img;
+      return `https://jewelerybillingsoftware.com/storage/${img}`;
+    }
+    return imagePLS;
+  };
 
   // Check if product is from trending page (from URL params or location state)
   useEffect(() => {
-    // Check URL query params
     const params = new URLSearchParams(location.search);
-    const source = params.get('source');
-    setIsFromTrending(source === 'trending' || location.state?.fromTrending === true);
+    const source = params.get("source");
+    setIsFromTrending(
+      source === "trending" || location.state?.fromTrending === true,
+    );
+    setIsFromLatest(source === "latest" || location.state?.fromLatest === true);
   }, [location]);
 
   // Fetch product from API
@@ -32,21 +53,32 @@ const ProductDetailPage = () => {
     const fetchProduct = async () => {
       try {
         setLoading(true);
-        
+
         // First try to get from trending products API
         const trendingData = await apiService.getTrendingProducts();
         let foundProduct = null;
-        
+
         if (trendingData && trendingData.products) {
-          foundProduct = trendingData.products.find(p => p.id === parseInt(id));
+          foundProduct = trendingData.products.find(
+            (p) => p.id === parseInt(id),
+          );
         }
-        
+
         // If not found in trending, fetch from regular products
         if (!foundProduct) {
           const allProducts = await apiService.getProducts();
-          foundProduct = allProducts.find(p => p.id === parseInt(id));
+          foundProduct = allProducts.find((p) => p.id === parseInt(id));
         }
-        
+
+        if (!foundProduct) {
+          const latestData = await apiService.getLatestProducts(1, 100);
+          if (latestData && latestData.products) {
+            foundProduct = latestData.products.find(
+              (p) => p.id === parseInt(id),
+            );
+          }
+        }
+
         if (foundProduct) {
           setProduct(foundProduct);
           setIsWishlisted(isInWishlist(foundProduct.id));
@@ -68,7 +100,7 @@ const ProductDetailPage = () => {
 
   const handleWishlist = () => {
     if (!product) return;
-    
+
     if (isWishlisted) {
       removeFromWishlist(product.id);
       setIsWishlisted(false);
@@ -80,19 +112,19 @@ const ProductDetailPage = () => {
     }
   };
 
-  const handleAddToCart = () => {
+  const handleEnquire = () => {
     if (!product) return;
-    
-    addToCart(product, quantity);
+    navigate(`/enquiry?productId=${product.id}`);
     scrollToTop();
-    toast.success(`${quantity} × ${product.name} added to cart`);
   };
 
   const handleBackNavigation = () => {
     if (isFromTrending) {
-      navigate('/trending');
+      navigate("/trending");
+    } else if (isFromLatest) {
+      navigate("/latest");
     } else {
-      navigate('/shop');
+      navigate("/shop");
     }
   };
 
@@ -104,7 +136,7 @@ const ProductDetailPage = () => {
           <div className="md:w-1/2">
             <div className="w-full h-96 bg-gray-800 rounded-xl animate-pulse"></div>
           </div>
-          
+
           {/* Content Skeleton */}
           <div className="md:w-1/2 space-y-4">
             <div className="h-10 bg-gray-800 rounded-lg w-3/4 animate-pulse"></div>
@@ -126,7 +158,9 @@ const ProductDetailPage = () => {
       <div className="container mx-auto px-4 pt-32 pb-16 text-center">
         <div className="max-w-md mx-auto">
           <div className="text-6xl mb-4">🔍</div>
-          <h2 className="text-2xl font-heading text-amber-400 mb-2">Product Not Found</h2>
+          <h2 className="text-2xl font-heading text-amber-400 mb-2">
+            Product Not Found
+          </h2>
           <p className="text-gray-400 mb-6">
             The product you're looking for doesn't exist or has been removed.
           </p>
@@ -142,7 +176,11 @@ const ProductDetailPage = () => {
   }
 
   // Check if product is trending (has rank or trending_badge)
-  const isTrendingProduct = product.rank || product.trending_badge || product.total_orders > 0;
+  const isTrendingProduct =
+    product.rank || product.trending_badge || product.total_orders > 0;
+
+  // Get image URL for this product
+  const imageSrc = getProductImage(product);
 
   return (
     <div className="container mx-auto px-4 pt-24 pb-16">
@@ -153,14 +191,31 @@ const ProductDetailPage = () => {
           className="inline-flex items-center gap-2 text-gray-400 hover:text-amber-400 transition-colors mb-3 group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          <span>Back to {isFromTrending ? 'Trending' : 'Shop'}</span>
+          <span>
+            Back to{" "}
+            {isFromLatest
+              ? "Latest"
+              : isFromTrending
+              ? "Trending"
+              : "Shop"}
+          </span>
         </button>
-        
+
         <div className="text-sm flex items-center gap-2 flex-wrap">
-          <Link to="/" className="text-gray-400 hover:text-amber-400 transition">Home</Link>
+          <Link
+            to="/"
+            className="text-gray-400 hover:text-amber-400 transition"
+          >
+            Home
+          </Link>
           <span className="text-gray-600">/</span>
-          <Link to={isFromTrending ? "/trending" : "/shop"} className="text-gray-400 hover:text-amber-400 transition">
-            {isFromTrending ? 'Trending' : 'Shop'}
+          <Link
+            to={
+              isFromLatest ? "/latest" : isFromTrending ? "/trending" : "/shop"
+            }
+            className="text-gray-400 hover:text-amber-400 transition"
+          >
+            {isFromLatest ? "Latest" : isFromTrending ? "Trending" : "Shop"}
           </Link>
           <span className="text-gray-600">/</span>
           <span className="text-amber-400">{product.name}</span>
@@ -178,23 +233,23 @@ const ProductDetailPage = () => {
                   <div className="flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg shadow-lg">
                     <TrendingUp className="w-3 h-3 text-white" />
                     <span className="text-xs font-bold text-white">
-                      {product.trending_badge || (product.rank ? `#${product.rank} Trending` : 'Trending')}
+                      {product.trending_badge ||
+                        (product.rank
+                          ? `#${product.rank} Trending`
+                          : "Trending")}
                     </span>
                   </div>
                 </div>
               )}
-              
-              {product.imageUrl ? (
-                <img
-                  src={product.imageUrl.startsWith('http') ? product.imageUrl : `https://jewelerybillingsoftware.com/storage/${product.imageUrl}`}
-                  alt={product.name}
-                  className="w-full object-cover transition-transform duration-500 hover:scale-105"
-                />
-              ) : (
-                <div className="w-full h-96 flex items-center justify-center bg-gray-800">
-                  <span className="text-gray-500">No Image Available</span>
-                </div>
-              )}
+
+              <img
+                src={imageSrc}
+                alt={product.name}
+                className="w-full object-cover transition-transform duration-500 hover:scale-105"
+                onError={(e) => {
+                  e.target.src = imagePLS;
+                }}
+              />
             </div>
           </div>
         </div>
@@ -224,48 +279,59 @@ const ProductDetailPage = () => {
           </div>
 
           {/* Trending Stats (if trending product) */}
-          {isTrendingProduct && (product.total_quantity_sold || product.total_orders) && (
-            <div className="mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-500/30">
-              <h3 className="font-heading text-orange-400 mb-2 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
-                Trending Stats
-              </h3>
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                {product.total_quantity_sold > 0 && (
-                  <div>
-                    <span className="text-gray-500">Units Sold:</span>
-                    <span className="text-orange-400 ml-2 font-semibold">{product.total_quantity_sold}</span>
-                  </div>
-                )}
-                {product.total_orders > 0 && (
-                  <div>
-                    <span className="text-gray-500">Total Orders:</span>
-                    <span className="text-orange-400 ml-2 font-semibold">{product.total_orders}</span>
-                  </div>
-                )}
-                {product.total_revenue > 0 && (
-                  <div>
-                    <span className="text-gray-500">Revenue:</span>
-                    <span className="text-orange-400 ml-2 font-semibold">₹{Math.round(product.total_revenue).toLocaleString()}</span>
-                  </div>
-                )}
-                {product.rank && (
-                  <div>
-                    <span className="text-gray-500">Trending Rank:</span>
-                    <span className="text-orange-400 ml-2 font-semibold">#{product.rank}</span>
-                  </div>
-                )}
-                {product.current_stock_pieces !== undefined && (
-                  <div>
-                    <span className="text-gray-500">Stock:</span>
-                    <span className={`ml-2 font-semibold ${product.current_stock_pieces > 0 ? 'text-emerald-500' : 'text-red-500'}`}>
-                      {product.current_stock_pieces} pieces
-                    </span>
-                  </div>
-                )}
+          {isTrendingProduct &&
+            (product.total_quantity_sold || product.total_orders) && (
+              <div className="mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-500/30">
+                <h3 className="font-heading text-orange-400 mb-2 flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4" />
+                  Trending Stats
+                </h3>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  {product.total_quantity_sold > 0 && (
+                    <div>
+                      <span className="text-gray-500">Units Sold:</span>
+                      <span className="text-orange-400 ml-2 font-semibold">
+                        {product.total_quantity_sold}
+                      </span>
+                    </div>
+                  )}
+                  {product.total_orders > 0 && (
+                    <div>
+                      <span className="text-gray-500">Total Orders:</span>
+                      <span className="text-orange-400 ml-2 font-semibold">
+                        {product.total_orders}
+                      </span>
+                    </div>
+                  )}
+                  {product.total_revenue > 0 && (
+                    <div>
+                      <span className="text-gray-500">Revenue:</span>
+                      <span className="text-orange-400 ml-2 font-semibold">
+                        ₹{Math.round(product.total_revenue).toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                  {product.rank && (
+                    <div>
+                      <span className="text-gray-500">Trending Rank:</span>
+                      <span className="text-orange-400 ml-2 font-semibold">
+                        #{product.rank}
+                      </span>
+                    </div>
+                  )}
+                  {product.current_stock_pieces !== undefined && (
+                    <div>
+                      <span className="text-gray-500">Stock:</span>
+                      <span
+                        className={`ml-2 font-semibold ${product.current_stock_pieces > 0 ? "text-emerald-500" : "text-red-500"}`}
+                      >
+                        {product.current_stock_pieces} pieces
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           {/* Description */}
           {product.description && (
@@ -275,14 +341,21 @@ const ProductDetailPage = () => {
           )}
 
           {/* Product Details */}
-          {(product.metal_type || product.purity || product.net_weight || product.design_code) && (
+          {(product.metal_type ||
+            product.purity ||
+            product.net_weight ||
+            product.design_code) && (
             <div className="mb-6 p-4 bg-gray-900/50 rounded-xl border border-gray-800">
-              <h3 className="font-heading text-gray-200 mb-3">Product Specifications</h3>
+              <h3 className="font-heading text-gray-200 mb-3">
+                Product Specifications
+              </h3>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {product.metal_type && (
                   <div>
                     <span className="text-gray-500">Metal Type:</span>
-                    <span className="text-gray-300 ml-2">{product.metal_type}</span>
+                    <span className="text-gray-300 ml-2">
+                      {product.metal_type}
+                    </span>
                   </div>
                 )}
                 {product.purity && (
@@ -294,54 +367,39 @@ const ProductDetailPage = () => {
                 {product.net_weight && (
                   <div>
                     <span className="text-gray-500">Weight:</span>
-                    <span className="text-gray-300 ml-2">{product.net_weight} g</span>
+                    <span className="text-gray-300 ml-2">
+                      {product.net_weight} g
+                    </span>
                   </div>
                 )}
                 {product.design_code && (
                   <div>
                     <span className="text-gray-500">Design Code:</span>
-                    <span className="text-gray-300 ml-2">{product.design_code}</span>
+                    <span className="text-gray-300 ml-2">
+                      {product.design_code}
+                    </span>
                   </div>
                 )}
                 {product.barcode_no && (
                   <div>
                     <span className="text-gray-500">Barcode:</span>
-                    <span className="text-gray-300 ml-2">{product.barcode_no}</span>
+                    <span className="text-gray-300 ml-2">
+                      {product.barcode_no}
+                    </span>
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Quantity and Actions */}
+          {/* Actions - Enquire Now instead of Add to Cart */}
           <div className="flex flex-wrap items-center gap-4 mb-6">
-            {/* Quantity Selector */}
-            <div className="flex items-center border border-amber-500/30 rounded-full bg-gray-900/50">
-              <button
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                className="px-4 py-2 text-amber-400 hover:bg-amber-500/10 rounded-l-full transition"
-                aria-label="Decrease quantity"
-              >
-                <Minus size={18} />
-              </button>
-              <span className="w-12 text-center text-gray-200 font-medium">
-                {quantity}
-              </span>
-              <button
-                onClick={() => setQuantity(quantity + 1)}
-                className="px-4 py-2 text-amber-400 hover:bg-amber-500/10 rounded-r-full transition"
-                aria-label="Increase quantity"
-              >
-                <Plus size={18} />
-              </button>
-            </div>
-
-            {/* Add to Cart Button */}
+            {/* Enquire Now Button */}
             <button
-              onClick={handleAddToCart}
+              onClick={handleEnquire}
               className="flex-1 bg-gradient-to-r from-amber-500 to-yellow-500 text-white flex items-center justify-center gap-2 px-6 py-3 rounded-lg hover:shadow-lg transition-all hover:scale-105"
             >
-              <ShoppingBag size={18} /> Add to Cart
+              <ShoppingBag size={18} /> Enquire Now
             </button>
 
             {/* Wishlist Button */}
@@ -360,9 +418,11 @@ const ProductDetailPage = () => {
           {/* Stock Status */}
           {product.current_stock_pieces !== undefined && (
             <div className="mb-4">
-              <p className={`text-sm ${product.current_stock_pieces > 0 ? 'text-emerald-500' : 'text-red-500'}`}>
-                {product.current_stock_pieces > 0 
-                  ? `✓ In Stock (${product.current_stock_pieces} pieces available)` 
+              <p
+                className={`text-sm ${product.current_stock_pieces > 0 ? "text-emerald-500" : "text-red-500"}`}
+              >
+                {product.current_stock_pieces > 0
+                  ? `✓ In Stock (${product.current_stock_pieces} pieces available)`
                   : "✗ Out of Stock"}
               </p>
             </div>
@@ -375,7 +435,9 @@ const ProductDetailPage = () => {
                 <Truck className="w-5 h-5 text-amber-400" />
                 <div>
                   <p className="text-gray-200 font-medium">Free Shipping</p>
-                  <p className="text-gray-500 text-xs">On orders over ₹50,000</p>
+                  <p className="text-gray-500 text-xs">
+                    On orders over ₹50,000
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3 text-sm">

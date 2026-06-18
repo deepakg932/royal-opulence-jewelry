@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Send,
   Crown,
@@ -16,8 +17,10 @@ import {
   ArrowRight,
   Heart,
   ChevronRight,
+  MapPin,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { apiService } from "../services/api";
 
 const PageTitle = ({ title, description }) => {
   React.useEffect(() => {
@@ -32,66 +35,55 @@ const PageTitle = ({ title, description }) => {
 };
 
 const EnquiryForm = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [product, setProduct] = useState(null);
+  const [productId, setProductId] = useState(null);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    phone: "",
-    enquiryType: "custom",
-    productInterest: "",
-    budget: "",
-    preferredDate: "",
+    mobile: "",
+    address: "",
     message: "",
-    agreeToContact: true,
+    product_id: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
 
-  const enquiryTypes = [
-    {
-      value: "custom",
-      label: "Custom Jewelry Design",
-      icon: <Gem className="w-4 h-4" />,
-      desc: "Bring your unique vision to life",
-    },
-    {
-      value: "booking",
-      label: "Private Appointment",
-      icon: <Calendar className="w-4 h-4" />,
-      desc: "Exclusive one-on-one consultation",
-    },
-    {
-      value: "general",
-      label: "General Enquiry",
-      icon: <MessageCircle className="w-4 h-4" />,
-      desc: "Questions about our collections",
-    },
-    {
-      value: "wholesale",
-      label: "Wholesale / Partnership",
-      icon: <Crown className="w-4 h-4" />,
-      desc: "Business collaboration opportunities",
-    },
-  ];
+  // Get product ID from URL query params
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const id = params.get("productId");
+    if (id) {
+      setProductId(id);
+      setFormData(prev => ({ ...prev, product_id: id }));
+      // Fetch product details to show name
+      fetchProductDetails(id);
+    }
+  }, [location]);
 
-  const budgets = [
-    { value: "below-1lakh", label: "Below ₹1,00,000" },
-    { value: "1lakh-5lakh", label: "₹1,00,000 - ₹5,00,000" },
-    { value: "5lakh-10lakh", label: "₹5,00,000 - ₹10,00,000" },
-    { value: "10lakh-above", label: "Above ₹10,00,000" },
-  ];
-
-  const productInterests = [
-    "Necklaces",
-    "Rings",
-    "Earrings",
-    "Bracelets",
-    "Tiara / Headpiece",
-    "Bridal Set",
-    "Watches",
-    "Custom Design",
-  ];
+  const fetchProductDetails = async (id) => {
+    try {
+      // First try trending products
+      const trendingData = await apiService.getTrendingProducts();
+      let foundProduct = null;
+      if (trendingData && trendingData.products) {
+        foundProduct = trendingData.products.find(p => p.id === parseInt(id));
+      }
+      if (!foundProduct) {
+        const allProducts = await apiService.getProducts();
+        foundProduct = allProducts.find(p => p.id === parseInt(id));
+      }
+      if (foundProduct) {
+        setProduct(foundProduct);
+      }
+    } catch (error) {
+      console.error("Error fetching product:", error);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -105,9 +97,11 @@ const EnquiryForm = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
+    // Simulate API call
     setTimeout(() => {
+      // Store in localStorage for demo
       const enquiries = JSON.parse(
-        localStorage.getItem("royal_enquiries") || "[]",
+        localStorage.getItem("royal_enquiries") || "[]"
       );
       const newEnquiry = {
         ...formData,
@@ -130,7 +124,7 @@ const EnquiryForm = () => {
             color: "#D4AF37",
             border: "1px solid #D4AF37",
           },
-        },
+        }
       );
 
       setTimeout(() => {
@@ -138,14 +132,13 @@ const EnquiryForm = () => {
         setFormData({
           name: "",
           email: "",
-          phone: "",
-          enquiryType: "custom",
-          productInterest: "",
-          budget: "",
-          preferredDate: "",
+          mobile: "",
+          address: "",
           message: "",
-          agreeToContact: true,
+          product_id: productId || "",
         });
+        // Optionally navigate away
+        // navigate('/');
       }, 3000);
     }, 1500);
   };
@@ -195,7 +188,7 @@ const EnquiryForm = () => {
         description="Request a consultation for custom jewelry design, private appointments, or general enquiries."
       />
 
-      <div className=" mt-12 min-h-screen bg-gray-900/30 py-16">
+      <div className="mt-12 min-h-screen bg-gray-900/30 py-16">
         <div className="container mx-auto px-4 md:px-8 lg:px-16">
           {/* Animated Background Elements */}
           <div className="fixed inset-0 overflow-hidden pointer-events-none">
@@ -283,22 +276,22 @@ const EnquiryForm = () => {
                     />
                   </div>
 
-                  {/* Phone */}
+                  {/* Mobile */}
                   <div className="group">
                     <label className="block font-cta text-sm text-amber-500 mb-2 transition-all group-hover:text-amber-400">
                       <Phone className="w-4 h-4 inline mr-1" />
-                      Phone Number *
+                      Mobile Number *
                     </label>
                     <input
                       type="tel"
-                      name="phone"
-                      value={formData.phone}
+                      name="mobile"
+                      value={formData.mobile}
                       onChange={handleChange}
-                      onFocus={() => setFocusedField("phone")}
+                      onFocus={() => setFocusedField("mobile")}
                       onBlur={() => setFocusedField(null)}
                       required
                       className={`w-full bg-gray-800/50 border rounded-lg px-4 py-3 text-white transition-all outline-none ${
-                        focusedField === "phone"
+                        focusedField === "mobile"
                           ? "border-amber-500 ring-2 ring-amber-500/20"
                           : "border-gray-700 hover:border-amber-500/50"
                       }`}
@@ -306,95 +299,25 @@ const EnquiryForm = () => {
                     />
                   </div>
 
-                  {/* Enquiry Type */}
+                  {/* Address */}
                   <div className="group">
                     <label className="block font-cta text-sm text-amber-500 mb-2 transition-all group-hover:text-amber-400">
-                      Enquiry Type *
-                    </label>
-                    <select
-                      name="enquiryType"
-                      value={formData.enquiryType}
-                      onChange={handleChange}
-                      className="w-full bg-gray-800/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all cursor-pointer hover:border-amber-500/50"
-                    >
-                      {enquiryTypes.map((type) => (
-                        <option
-                          key={type.value}
-                          value={type.value}
-                          className="bg-gray-900"
-                        >
-                          {type.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Product Interest */}
-                  <div className="group">
-                    <label className="block font-cta text-sm text-amber-500 mb-2 transition-all group-hover:text-amber-400">
-                      <Gem className="w-4 h-4 inline mr-1" />
-                      Product Interest
-                    </label>
-                    <select
-                      name="productInterest"
-                      value={formData.productInterest}
-                      onChange={handleChange}
-                      className="w-full bg-gray-800/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all cursor-pointer hover:border-amber-500/50"
-                    >
-                      <option value="" className="bg-gray-900">
-                        Select a category
-                      </option>
-                      {productInterests.map((product) => (
-                        <option
-                          key={product}
-                          value={product}
-                          className="bg-gray-900"
-                        >
-                          {product}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Budget */}
-                  <div className="group">
-                    <label className="block font-cta text-sm text-amber-500 mb-2 transition-all group-hover:text-amber-400">
-                      Budget Range
-                    </label>
-                    <select
-                      name="budget"
-                      value={formData.budget}
-                      onChange={handleChange}
-                      className="w-full bg-gray-800/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all cursor-pointer hover:border-amber-500/50"
-                    >
-                      <option value="" className="bg-gray-900">
-                        Select budget range
-                      </option>
-                      {budgets.map((budget) => (
-                        <option
-                          key={budget.value}
-                          value={budget.value}
-                          className="bg-gray-900"
-                        >
-                          {budget.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Preferred Date */}
-                  <div className="group">
-                    <label className="block font-cta text-sm text-amber-500 mb-2 transition-all group-hover:text-amber-400">
-                      <Calendar className="w-4 h-4 inline mr-1" />
-                      Preferred Consultation Date
+                      <MapPin className="w-4 h-4 inline mr-1" />
+                      Address
                     </label>
                     <input
-                      type="date"
-                      name="preferredDate"
-                      value={formData.preferredDate}
+                      type="text"
+                      name="address"
+                      value={formData.address}
                       onChange={handleChange}
-                      min={new Date().toISOString().split("T")[0]}
-                      className="w-full bg-gray-800/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all hover:border-amber-500/50"
+                      onFocus={() => setFocusedField("address")}
+                      onBlur={() => setFocusedField(null)}
+                      className={`w-full bg-gray-800/50 border rounded-lg px-4 py-3 text-white transition-all outline-none ${
+                        focusedField === "address"
+                          ? "border-amber-500 ring-2 ring-amber-500/20"
+                          : "border-gray-700 hover:border-amber-500/50"
+                      }`}
+                      placeholder="123, Park Street, Mumbai - 400001"
                     />
                   </div>
 
@@ -415,22 +338,22 @@ const EnquiryForm = () => {
                     />
                   </div>
 
-                  {/* Terms */}
-                  <div className="md:col-span-2">
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        name="agreeToContact"
-                        checked={formData.agreeToContact}
-                        onChange={handleChange}
-                        className="w-4 h-4 text-amber-500 border-gray-700 rounded focus:ring-amber-500 focus:ring-offset-gray-900"
-                      />
-                      <span className="font-body text-sm text-gray-400 group-hover:text-gray-300 transition-colors">
-                        I agree to be contacted by Royal Opulence regarding my
-                        enquiry
-                      </span>
-                    </label>
-                  </div>
+                  {/* Product ID - Hidden */}
+                  <input type="hidden" name="product_id" value={formData.product_id} />
+
+                  {/* Product Name Display (if product exists) */}
+                  {product && (
+                    <div className="md:col-span-2">
+                      <div className="bg-gray-800/30 rounded-lg p-3 border border-amber-500/20 flex items-center gap-3">
+                        <Gem className="w-5 h-5 text-amber-500" />
+                        <div>
+                          <p className="text-xs text-gray-500">Enquiring about:</p>
+                          <p className="text-amber-400 font-medium">{product.name}</p>
+                          {product.sku && <p className="text-xs text-gray-500">SKU: {product.sku}</p>}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Submit Button */}

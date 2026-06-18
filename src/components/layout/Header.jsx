@@ -143,7 +143,7 @@ const Header = () => {
                 <User size={20} />
               </Link>
             )}
-            <button
+            {/* <button
               onClick={() => setIsDrawerOpen(true)}
               className="relative text-textLight hover:text-secondary transition"
             >
@@ -153,7 +153,7 @@ const Header = () => {
                   {totalItems}
                 </span>
               )}
-            </button>
+            </button> */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden text-textLight"

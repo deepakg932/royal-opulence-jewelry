@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useWishlist } from "../../context/WishlistContext";
+import imagePLS from "../../assets/ChatGPT Image Jun 18, 2026, 11_13_51 AM.png";
 
 const ProductCard = ({ product, viewMode = "grid" }) => {
   const { addToCart } = useCart();
@@ -18,6 +19,7 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  
 
   const isWishlisted = isInWishlist(product.id);
 
@@ -29,19 +31,34 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
     }
   };
 
-  const handleAddToCart = () => {
-    addToCart({ ...product, quantity });
+  // Helper to get the correct image URL
+  const getImageUrl = () => {
+    if (product.imageUrl && product.imageUrl !== "null" && product.imageUrl !== "") {
+      return `https://jewelerybillingsoftware.com/storage/${product.imageUrl}`;
+    }
+    return imagePLS;
+  };
+const [imgSrc, setImgSrc] = useState(() => getImageUrl());
+  const handleImageError = () => {
+    setImgSrc(imagePLS);
   };
 
   // Check if product is trending
-  const isTrendingProduct = product.rank || product.trending_badge || product.total_orders > 0;
+  const isTrendingProduct =
+    product.rank || product.trending_badge || product.total_orders > 0;
 
-  // Get product detail link with source parameter
   const getProductLink = () => {
     if (isTrendingProduct) {
       return `/product/${product.id}?source=trending`;
     }
+    if (product.isNew || product.badge === "New Arrival") {
+      return `/product/${product.id}?source=latest`;
+    }
     return `/product/${product.id}`;
+  };
+
+  const getEnquiryLink = () => {
+    return `/enquiry?productId=${product.id}`;
   };
 
   // List View - Dark Theme
@@ -59,16 +76,17 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
               <div className="absolute inset-0 bg-gray-700 animate-pulse"></div>
             )}
             <img
-              src={`https://jewelerybillingsoftware.com/storage/${product.imageUrl}`}
+              src={imgSrc}
               alt={product.name}
               className={`w-full h-48 sm:h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
                 imageLoaded ? "opacity-100" : "opacity-0"
               }`}
               onLoad={() => setImageLoaded(true)}
+              onError={handleImageError}
             />
             {/* Trending Badge */}
             {isTrendingProduct && (
-              <div className="absolute top-2 left-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1">
+              <div className="absolute top-2 left-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
                 {product.trending_badge || `#${product.rank} Trending`}
               </div>
@@ -139,13 +157,13 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
               <div className="text-2xl font-bold gold-text">
                 ₹{product.price.toLocaleString()}
               </div>
-              <button
-                onClick={() => addToCart(product)}
+              <Link
+                to={getEnquiryLink()}
                 className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-amber-500 to-yellow-500 text-white rounded-lg hover:shadow-lg transition-all hover:scale-105"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span className="text-sm font-medium">Add to Cart</span>
-              </button>
+                <span className="text-sm font-medium">Enquire Now</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -166,16 +184,17 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
           <div className="absolute inset-0 bg-gray-700 animate-pulse"></div>
         )}
         <img
-          src={`https://jewelerybillingsoftware.com/storage/${product.imageUrl}`}
+          src={imgSrc}
           alt={product.name}
           className={`w-full h-64 object-cover transition-transform duration-700 group-hover:scale-110 ${
             imageLoaded ? "opacity-100" : "opacity-0"
           }`}
           onLoad={() => setImageLoaded(true)}
+          onError={handleImageError}
         />
 
         {/* Badges - Top Left */}
-        <div className="absolute top-3 left-3 flex flex-col gap-2">
+        <div className="absolute top-1 left-[5.25rem] flex flex-col gap-2">
           {isTrendingProduct && (
             <span className="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1">
               <TrendingUp className="w-3 h-3" />
@@ -203,7 +222,7 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
           </div>
         </div>
 
-        {/* Wishlist Button - Bottom Right */}
+        {/* Wishlist Button */}
         <button
           onClick={handleWishlist}
           className="absolute top-3 left-3 p-2 bg-black/50 backdrop-blur-sm rounded-full shadow-md hover:bg-red-500/80 transition-all duration-300 hover:scale-110 z-10"
@@ -222,51 +241,14 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
           }`}
         >
           <div className="flex gap-2">
-            <button
-              onClick={handleAddToCart}
+            <Link
+              to={getEnquiryLink()}
               className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-yellow-500 text-white py-2 rounded-lg hover:shadow-lg transition-all hover:scale-105"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span className="text-sm font-medium">Quick Add</span>
-            </button>
-            <Link
-              to={`/enquiry`}
-              className="flex-1 flex items-center justify-center gap-2 bg-gray-700/80 backdrop-blur-sm text-white py-2 rounded-lg hover:bg-gray-700 transition-all hover:scale-105"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <span className="text-sm font-medium">Enquire</span>
+              <span className="text-sm font-medium">Enquire Now</span>
             </Link>
-          </div>
-        </div>
-
-        {/* Quantity Selector - Top Center (on hover) */}
-        <div
-          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transform transition-all duration-300 ${
-            isHovered ? "opacity-100 visible" : "opacity-0 invisible"
-          }`}
-        >
-          <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm rounded-full px-3 py-1.5 border border-amber-500/30">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setQuantity(Math.max(1, quantity - 1));
-              }}
-              className="w-6 h-6 rounded-full bg-gray-800 text-white flex items-center justify-center hover:bg-amber-500 transition-colors"
-            >
-              -
-            </button>
-            <span className="text-white text-sm font-medium min-w-[30px] text-center">
-              {quantity}
-            </span>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setQuantity(quantity + 1);
-              }}
-              className="w-6 h-6 rounded-full bg-gray-800 text-white flex items-center justify-center hover:bg-amber-500 transition-colors"
-            >
-              +
-            </button>
+            {/* Optional View button removed as per earlier code */}
           </div>
         </div>
       </div>

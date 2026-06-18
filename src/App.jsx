@@ -19,7 +19,8 @@ import ProfilePage from "./pages/ProfilePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import TrendingPage from './pages/TrendingPage';
+import TrendingPage from "./pages/TrendingPage";
+import LatestProductsPage from "./pages/LatestProductsPage";
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/product/:id" element={<ProductDetailPage />} />
             <Route path="/trending" element={<TrendingPage />} />
+            <Route path="/latest" element={<LatestProductsPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/enquiry" element={<EnquiryForm />} />
             <Route path="/profile" element={<ProfilePage />} />

@@ -74,7 +74,7 @@ const TrendingSection = () => {
         <div className="text-center mb-12">
           {/* Top Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 text-amber-700 text-sm font-medium mb-4">
-            <TrendingUp className="w-4 h-4" />
+            <TrendingUp className=" w-4 h-4 top-2" />
             <span>Trending Now</span>
           </div>
 
